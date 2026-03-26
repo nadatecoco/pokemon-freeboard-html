@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ポケモン用フリーボード</title>
+    <style>
+      :root {
+        --bg: #070809;
+        --line: rgba(202, 214, 231, 0.1);
+        --text: #e7edf7;
+        --muted: #8d98aa;
+        --shadow: 0 24px 54px rgba(0, 0, 0, 0.42);
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(70, 110, 180, 0.12), transparent 22%),
+          radial-gradient(circle at 85% 10%, rgba(118, 84, 170, 0.08), transparent 18%),
+          linear-gradient(180deg, #050607 0%, #090b0e 100%);
+        color: var(--text);
+      }
+
+      .app {
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .board {
+        position: relative;
+        max-width: 1200px;
+        height: calc(100vh - 40px);
+        min-height: 560px;
+        margin: 0 auto;
+        overflow: hidden;
+        background:
+          linear-gradient(rgba(170, 188, 214, 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(170, 188, 214, 0.05) 1px, transparent 1px),
+          linear-gradient(180deg, rgba(14, 18, 24, 0.98), rgba(10, 13, 17, 0.98));
+        background-size: 32px 32px, 32px 32px, auto;
+        border: 1px solid rgba(181, 196, 220, 0.08);
+        border-radius: 28px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), var(--shadow);
+      }
+
+      .toolbar {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        z-index: 50;
+        display: inline-flex;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 16px;
+        background: rgba(13, 16, 21, 0.82);
+        border: 1px solid rgba(181, 196, 220, 0.08);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
+      }
+
+      .toolbar button {
+        border: 1px solid rgba(181, 196, 220, 0.08);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        padding: 10px 14px;
+        border-radius: 12px;
+        font: inherit;
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+      }
+
+      .toolbar button:hover {
+        transform: translateY(-1px);
+      }
+
+      .piece {
+        position: absolute;
+        width: 148px;
+        height: 78px;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+        perspective: 1000px;
+        transform-style: preserve-3d;
+      }
+
+      .piece.dragging {
+        cursor: grabbing;
+      }
+
+      .piece-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transition: transform 260ms ease;
+      }
+
+      .piece.flipped .piece-inner {
+        transform: rotateY(180deg);
+      }
+
+      .piece-face {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #fffdf8;
+        box-shadow: 0 14px 26px rgba(0, 0, 0, 0.24);
+      }
+
+      .piece-front {
+        border-radius: 18px;
+        padding: 10px 14px;
+      }
+
+      .piece-back {
+        width: 82px;
+        height: 82px;
+        margin: auto;
+        border-radius: 999px;
+        transform: rotateY(180deg);
+      }
+
+      .piece-1 .piece-front,
+      .piece-1 .piece-back { background: linear-gradient(135deg, #90c8ff, #4c79d8); }
+      .piece-2 .piece-front,
+      .piece-2 .piece-back { background: linear-gradient(135deg, #ffca87, #d77a3e); }
+      .piece-3 .piece-front,
+      .piece-3 .piece-back { background: linear-gradient(135deg, #9ce2b0, #4ea06a); }
+
+      .piece-name {
+        font-weight: 700;
+        font-size: 15px;
+        line-height: 1.3;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .piece-icon {
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      @media (max-width: 720px) {
+        .app { padding: 12px; }
+        .board { min-height: 70vh; border-radius: 22px; }
+        .toolbar {
+          top: 12px;
+          right: 12px;
+          left: 12px;
+          justify-content: flex-end;
+        }
+        .piece { width: 130px; height: 72px; }
+        .piece-back { width: 74px; height: 74px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="board" id="board">
+        <div class="toolbar">
+          <button type="button" id="flipToggle">表示切替</button>
+        </div>
+
+        <div class="piece piece-1" data-x="90" data-y="90" data-pokemon-id="dragonite">
+          <div class="piece-inner">
+            <div class="piece-face piece-front"><span class="piece-name">カイリュー</span></div>
+            <div class="piece-face piece-back"><span class="piece-icon">KA</span></div>
+          </div>
+        </div>
+
+        <div class="piece piece-2" data-x="280" data-y="200" data-pokemon-id="flutter-mane">
+          <div class="piece-inner">
+            <div class="piece-face piece-front"><span class="piece-name">ハバタクカミ</span></div>
+            <div class="piece-face piece-back"><span class="piece-icon">HB</span></div>
+          </div>
+        </div>
+
+        <div class="piece piece-3" data-x="500" data-y="120" data-pokemon-id="gholdengo">
+          <div class="piece-inner">
+            <div class="piece-face piece-front"><span class="piece-name">サーフゴー</span></div>
+            <div class="piece-face piece-back"><span class="piece-icon">SF</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="./pokemon-data.js"></script>
+    <script>
+      const board = document.getElementById('board');
+      const pieces = [...document.querySelectorAll('.piece')];
+      const flipToggle = document.getElementById('flipToggle');
+      const pokemonMap = new Map((window.POKEMON_DATA || []).map((pokemon) => [pokemon.id, pokemon]));
+      let active = null;
+      let offsetX = 0;
+      let offsetY = 0;
+      let z = 10;
+      let showBack = false;
+
+      function getShortLabel(name) {
+        return name.slice(0, 2).toUpperCase();
+      }
+
+      function hydratePiecesFromData() {
+        pieces.forEach((piece) => {
+          const pokemon = pokemonMap.get(piece.dataset.pokemonId);
+          if (!pokemon) return;
+          const front = piece.querySelector('.piece-name');
+          const back = piece.querySelector('.piece-icon');
+          if (front) front.textContent = pokemon.displayName || pokemon.name;
+          if (back) back.textContent = getShortLabel(pokemon.name);
+        });
+      }
+
+      function placePiece(piece) {
+        piece.style.left = piece.dataset.x + 'px';
+        piece.style.top = piece.dataset.y + 'px';
+      }
+
+      function clamp(value, min, max) {
+        return Math.min(Math.max(value, min), max);
+      }
+
+      pieces.forEach((piece) => {
+        placePiece(piece);
+
+        piece.addEventListener('pointerdown', (event) => {
+          active = piece;
+          piece.classList.add('dragging');
+          piece.style.zIndex = ++z;
+          const rect = piece.getBoundingClientRect();
+          offsetX = event.clientX - rect.left;
+          offsetY = event.clientY - rect.top;
+          piece.setPointerCapture(event.pointerId);
+        });
+
+        piece.addEventListener('pointermove', (event) => {
+          if (!active || active !== piece) return;
+          const boardRect = board.getBoundingClientRect();
+          const x = clamp(event.clientX - boardRect.left - offsetX, 0, boardRect.width - piece.offsetWidth);
+          const y = clamp(event.clientY - boardRect.top - offsetY, 0, boardRect.height - piece.offsetHeight);
+          piece.dataset.x = String(x);
+          piece.dataset.y = String(y);
+          placePiece(piece);
+        });
+
+        function release(event) {
+          if (!active || active !== piece) return;
+          piece.classList.remove('dragging');
+          try { piece.releasePointerCapture(event.pointerId); } catch {}
+          active = null;
+        }
+
+        piece.addEventListener('pointerup', release);
+        piece.addEventListener('pointercancel', release);
+      });
+
+      flipToggle.addEventListener('click', () => {
+        showBack = !showBack;
+        pieces.forEach((piece) => piece.classList.toggle('flipped', showBack));
+      });
+
+      hydratePiecesFromData();
+    </script>
+  </body>
+</html>
